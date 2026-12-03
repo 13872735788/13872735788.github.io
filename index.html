@@ -211,6 +211,47 @@
       <div class="desc">双人答题对战·哪吒 vs 敖丙</div>
     </a>
   </div>
+<style>
+  /* 搜索框的样式：自动居中、圆角、带阴影 */
+  .auto-search-box { max-width: 600px; margin: 0 auto 40px auto; padding: 0 20px; }
+  .auto-search-box input {
+    width: 100%; padding: 15px 25px; border-radius: 30px; border: none;
+    font-size: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); outline: none;
+    transition: box-shadow 0.3s;
+  }
+  .auto-search-box input:focus { box-shadow: 0 8px 25px rgba(0,0,0,0.25); }
+</style>
 
+<script>
+  // 自动把搜索框塞到卡片网格的上方
+  document.addEventListener("DOMContentLoaded", function() {
+    var grid = document.querySelector('.grid');
+    if (grid) {
+      var searchDiv = document.createElement('div');
+      searchDiv.className = 'auto-search-box';
+      searchDiv.innerHTML = '<input type="text" id="searchInput" placeholder="🔍 输入关键字搜索课件（如：五子棋、滴水）...">';
+      grid.parentNode.insertBefore(searchDiv, grid);
+
+      // 搜索逻辑：只要标题或描述里包含打字的内容，就显示，否则隐藏
+      document.getElementById('searchInput').addEventListener('input', function(e) {
+        var searchText = e.target.value.toLowerCase();
+        var cards = document.querySelectorAll('.card');
+        
+        cards.forEach(function(card) {
+          var titleEl = card.querySelector('.title');
+          var descEl = card.querySelector('.desc');
+          var title = titleEl ? titleEl.textContent.toLowerCase() : '';
+          var desc = descEl ? descEl.textContent.toLowerCase() : '';
+          
+          if (title.indexOf(searchText) !== -1 || desc.indexOf(searchText) !== -1) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    }
+  });
+</script>
 </body>
 </html>
