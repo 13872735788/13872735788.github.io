@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob: https://*.fbcontent.cn https://*.aliyuncs.com https://storage.googleapis.com; media-src 'self' data: blob: https://*.fbcontent.cn https://*.aliyuncs.com https://storage.googleapis.com;">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋互动课件</title>
+    <script src="https://metis-online.fbcontent.cn/metis-misc/zgLDUdmazTYc0B4K6Cor.js"></script>
+    <script src="https://metis-online.fbcontent.cn/metis-misc/zZZY40t7WJC7UdQCPACm.js"></script>
+    <style>
+        :root {
+            --primary: #8B4513;
+            --secondary: #D2B48C;
+            --accent: #FFD700;
+            --background: #FDF5E6;
+            --foreground: #2C1810;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--foreground);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            padding: 1rem 0;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            width: 95%;
+            max-width: 1400px;
+            margin: 10px auto;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .game-layout {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-top: 10px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .player-side {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 100px;
+            padding: 10px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .player-side.active {
+            border-color: var(--primary);
+            background: #fff9f0;
+            transform: scale(1.05);
+        }
+
+        .player-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: contain;
+            background: #f0f0f0;
+        }
+
+        .player-name { font-weight: bold; font-size: 0.9rem; }
+
+        .game-board-svg {
+            width: 75vh;
+            height: 75vh;
+            max-width: 90vw;
+            max-height: 90vw;
+            background: #E3C16F;
+            border: 8px solid #5D3A1A;
+            border-radius: 4px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+
+        .board-line { stroke: #2C1810; stroke-width: 1; opacity: 0.6; }
+        .stone-black { fill: url(#blackstonegradient); filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.4)); }
+        .stone-white { fill: url(#whitestonegradient); filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.2)); }
+        
+        .stone {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: stoneDrop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes stoneDrop {
+            0% { transform: scale(2.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .last-move-dot { fill: #ff4d4d; animation: pulse 1s infinite alternate; }
+        @keyframes pulse {
+            from { r: 3; opacity: 0.6; }
+            to { r: 5; opacity: 1; }
+        }
+
+        /* 残局破解 / 一子多用提示：仅在提示时出现，不改变原有界面 */
+        .hint-dot {
+            stroke: #ff7a1a;
+            stroke-width: 3;
+            filter: drop-shadow(0 0 4px rgba(255,122,26,.85));
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: hintPulse 1s infinite;
+        }
+        @keyframes hintPulse {
+            0%, 100% { opacity: .9; transform: scale(1); }
+            50% { opacity: .45; transform: scale(1.14); }
+        }
+        .line-ring { stroke-width: 3; opacity: .85; }
+        .line-ring-3 { stroke: #85BDB1; }
+        .line-ring-4 { stroke: #E79A5A; stroke-width: 4; }
+
+        .game-settings {
+            width: 100%;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #5D3A1A; transform: translateY(-2px); }
+        .btn-secondary { background: var(--secondary); color: var(--foreground); }
+        .btn-secondary:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        .difficulty-selector {
+            margin: 10px 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            padding: 5px 15px;
+            border: 2px solid var(--secondary);
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .diff-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        #game-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>五子棋：智慧的博弈</h1>
+    </header>
+
+    <div class="main-container">
+        <div class="game-layout">
+            <div id="player1-card" class="player-side active">
+                <img src="https://musk-online.fbcontent.cn/pub-musk-ai-studio/workflow/file/picture/3VqQYDxNV8jaWfefd8gotZ.jpg" class="player-avatar">
+                <span id="player1-name" class="player-name">黑棋</span>
+            </div>
+
+            <svg id="board-svg" class="game-board-svg" viewBox="0 0 450 450">
+                <defs>
+                    <radialgradient id="blackstonegradient" cx="30%" cy="30%" r="50%">
+                        <stop offset="0%" style="stop-color:#666" />
+                        <stop offset="100%" style="stop-color:#000" />
+                    </radialgradient>
+                    <radialgradient id="whitestonegradient" cx="30%" cy="30%" r="50%">
+                        <stop offset="0%" style="stop-color:#fff" />
+                        <stop offset="100%" style="stop-color:#ddd" />
+                    </radialgradient>
+                </defs>
+                <g id="grid-lines"></g>
+                <g id="line-layer"></g>
+                <g id="stones-layer"></g>
+                <circle id="last-marker" r="4" class="last-move-dot" style="display:none" />
+                <g id="hint-layer"></g>
+            </svg>
+
+            <div id="player2-card" class="player-side">
+                <img src="https://musk-online.fbcontent.cn/pub-musk-ai-studio/workflow/file/picture/dTqGropcaaPUsdb7Q2JYcf.jpg" class="player-avatar">
+                <span id="player2-name" class="player-name">白棋</span>
+            </div>
+        </div>
+
+        <div class="game-settings">
+            <div style="text-align:center; margin-bottom: 15px;">
+                <div class="difficulty-selector">
+                    <button class="diff-btn active" onclick="setMode('pvp', this)">双人对战</button>
+                    <button class="diff-btn" onclick="setMode('ai-hard', this)">人机对战</button>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="resetGame()">重新开始</button>
+                <button class="btn btn-secondary" onclick="undoMove()">悔棋</button>
+                <button class="btn btn-secondary" onclick="toggleRules()">查看规则</button>
+                <button class="btn btn-secondary" onclick="nextPuzzle()">残局破解</button>
+                <button class="btn btn-secondary" onclick="showMultiUseHint()">一子多用提示</button>
+            </div>
+
+            <div id="endgame-status" style="display:none; margin-top:12px; padding:10px 14px; background:#fff9f0; border:1px solid var(--secondary); border-radius:10px; color:var(--foreground); font-size:0.9rem; text-align:center; line-height:1.6;"></div>
+        </div>
+
+        <div id="rules-accordion" style="display:none; width:100%; margin-top:10px;">
+            <div class="rule-step">
+                <div><strong>规则：</strong> 黑先白后，五子连珠即胜。</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-modal">
+        <div class="modal-content">
+            <h2 id="winner-text">黑棋获胜！</h2>
+            <p>精彩的博弈！</p>
+            <button class="btn btn-primary" style="margin: 20px auto;" onclick="closeModal()">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        const BOARD_SIZE = 15;
+        const PADDING = 25;
+        const CELL_SIZE = (450 - PADDING * 2) / (BOARD_SIZE - 1);
+
+        let board = Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(0));
+        let currentPlayer = 1;
+        let gameMode = 'pvp';
+        let history = [];
+        let isGameOver = false;
+        let isWaitingForAI = false;
+
+        function drawGridLines() {
+            var linesGroup = document.getElementById('grid-lines');
+            if (!linesGroup) return;
+            linesGroup.innerHTML = '';
+            var NS = 'http://www.w3.org/2000/svg';
+            for (var i = 0; i < BOARD_SIZE; i++) {
+                var pos = PADDING + i * CELL_SIZE;
+                var hLine = document.createElementNS(NS, 'line');
+                hLine.setAttribute('x1', PADDING);
+                hLine.setAttribute('y1', pos);
+                hLine.setAttribute('x2', 450 - PADDING);
+                hLine.setAttribute('y2', pos);
+                hLine.setAttribute('class', 'board-line');
+                linesGroup.appendChild(hLine);
+
+                var vLine = document.createElementNS(NS, 'line');
+                vLine.setAttribute('x1', pos);
+                vLine.setAttribute('y1', PADDING);
+                vLine.setAttribute('x2', pos);
+                vLine.setAttribute('y2', 450 - PADDING);
+                vLine.setAttribute('class', 'board-line');
+                linesGroup.appendChild(vLine);
+            }
+        }
+
+        function initBoard() {
+            var boardSvg = document.getElementById('board-svg');
+            drawGridLines();
+            boardSvg.onclick = function(e) {
+                if (isGameOver || isWaitingForAI) return;
+                var rect = boardSvg.getBoundingClientRect();
+                var x = (e.clientX - rect.left) * (450 / rect.width);
+                var y = (e.clientY - rect.top) * (450 / rect.height);
+                var c = Math.round((x - PADDING) / CELL_SIZE);
+                var r = Math.round((y - PADDING) / CELL_SIZE);
+                if(r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+                    handleHumanMove(r, c);
+                }
+            };
+        }
+
+        function handleHumanMove(r, c) {
+            if (isGameOver || isWaitingForAI || board[r][c] !== 0) return;
+            handleMove(r, c);
+        }
+
+        function handleMove(r, c) {
+            if (isGameOver || board[r][c] !== 0) return;
+
+            placeStone(r, c, currentPlayer);
+            
+            if (checkWin(r, c, currentPlayer)) {
+                isGameOver = true;
+                isWaitingForAI = false;
+                setTimeout(function() { showWinner(currentPlayer); }, 400);
+                return;
+            }
+
+            switchPlayer();
+        }
+
+        function placeStone(r, c, player) {
+            clearHintLayers();
+            board[r][c] = player;
+            history.push({r, c, player});
+            renderStone(r, c, player);
+            const stonesLayer = document.getElementById('stones-layer');
+            const marker = document.getElementById('last-marker');
+            if (marker && stonesLayer) stonesLayer.appendChild(marker);
+        }
+
+        function renderStone(r, c, player) {
+            const stonesLayer = document.getElementById('stones-layer');
+            if (!stonesLayer) return;
+            const cx = PADDING + c * CELL_SIZE;
+            const cy = PADDING + r * CELL_SIZE;
+            const stone = createSvgElement('circle', {
+                cx, cy, r: CELL_SIZE * 0.4,
+                class: `stone ${player === 1 ? 'stone-black' : 'stone-white'}`,
+                id: `stone-${r}-${c}`
+            });
+            stonesLayer.appendChild(stone);
+            const marker = document.getElementById('last-marker');
+            if (marker) {
+                marker.setAttribute('cx', cx);
+                marker.setAttribute('cy', cy);
+                marker.style.display = 'block';
+            }
+        }
+
+        function checkWin(r, c, p) {
+            const dirs = [[1,0], [0,1], [1,1], [1,-1]];
+            for (let [dr, dc] of dirs) {
+                let count = 1;
+                for(let i=1; i<5; i++) {
+                    let nr = r + dr*i, nc = c + dc*i;
+                    if(nr>=0 && nr<BOARD_SIZE && nc>=0 && nc<BOARD_SIZE && board[nr][nc] === p) count++;
+                    else break;
+                }
+                for(let i=1; i<5; i++) {
+                    let nr = r - dr*i, nc = c - dc*i;
+                    if(nr>=0 && nr<BOARD_SIZE && nc>=0 && nc<BOARD_SIZE && board[nr][nc] === p) count++;
+                    else break;
+                }
+                if(count >= 5) return true;
+            }
+            return false;
+        }
+
+        function makeAIMove() {
+            if (isGameOver || !isWaitingForAI) return;
+            let move;
+            if (gameMode === 'ai-hard') {
+                move = getBestMove();
+            } else {
+                let emptyCells = [];
+                for(let r=0; r<BOARD_SIZE; r++) {
+                    for(let c=0; c<BOARD_SIZE; c++) {
+                        if(board[r][c] === 0) emptyCells.push({r, c});
+                    }
+                }
+                move = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            }
+            if (move && currentPlayer === 2 && !isGameOver) {
+                handleMove(move.r, move.c);
+            }
+        }
+
+        function getBestMove() {
+            let bestScore = -1;
+            let bestMoves = [];
+            for(let r=0; r<BOARD_SIZE; r++) {
+                for(let c=0; c<BOARD_SIZE; c++) {
+                    if(board[r][c] !== 0) continue;
+                    let score = evaluatePos(r, c);
+                    if(score > bestScore) {
+                        bestScore = score;
+                        bestMoves = [{r, c}];
+                    } else if(score === bestScore) {
+                        bestMoves.push({r, c});
+                    }
+                }
+            }
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        function evaluatePos(r, c) {
+            return getScore(r, c, 2) * 1.2 + getScore(r, c, 1);
+        }
+
+        function getScore(r, c, p) {
+            let score = 0;
+            const dirs = [[1,0], [0,1], [1,1], [1,-1]];
+            for (let [dr, dc] of dirs) {
+                let line = 1;
+                for(let i=1; i<5; i++) {
+                    let nr = r+dr*i, nc = c+dc*i;
+                    if(nr>=0 && nr<BOARD_SIZE && nc>=0 && nc<BOARD_SIZE && board[nr][nc] === p) line++;
+                    else break;
+                }
+                for(let i=1; i<5; i++) {
+                    let nr = r-dr*i, nc = c-dc*i;
+                    if(nr>=0 && nr<BOARD_SIZE && nc>=0 && nc<BOARD_SIZE && board[nr][nc] === p) line++;
+                    else break;
+                }
+                score += Math.pow(10, line);
+            }
+            return score;
+        }
+
+        function resetGame() {
+            isGameOver = false;
+            isWaitingForAI = false;
+            currentPlayer = 1;
+            history = [];
+            puzzleMode = false;
+            currentPuzzle = -1;
+            board = Array(BOARD_SIZE).fill().map(() => Array(BOARD_SIZE).fill(0));
+            var stonesLayer = document.getElementById('stones-layer');
+            if (stonesLayer) stonesLayer.innerHTML = '';
+            var marker = document.getElementById('last-marker');
+            if (marker) marker.style.display = 'none';
+            clearHintLayers();
+            var statusBar = document.getElementById('endgame-status');
+            if (statusBar) statusBar.style.display = 'none';
+            drawGridLines();
+            document.getElementById('player1-card').classList.add('active');
+            document.getElementById('player2-card').classList.remove('active');
+        }
+
+        function showWinner(player) {
+            isGameOver = true;
+            isWaitingForAI = false;
+            const modal = document.getElementById('game-modal');
+            const text = document.getElementById('winner-text');
+            text.innerText = player === 1 ? "黑棋获胜！" : "白棋获胜！";
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('game-modal').style.display = 'none';
+            resetGame();
+        }
+
+        function createSvgElement(tag, attrs) {
+            var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for(var key in attrs) el.setAttribute(key, attrs[key]);
+            return el;
+        }
+
+        function switchPlayer() {
+            if (isGameOver) {
+                isWaitingForAI = false;
+                return;
+            }
+            currentPlayer = currentPlayer === 1 ? 2 : 1;
+            document.getElementById('player1-card').classList.toggle('active', currentPlayer === 1);
+            document.getElementById('player2-card').classList.toggle('active', currentPlayer === 2);
+            if (currentPlayer === 1) {
+                isWaitingForAI = false;
+            } else if (gameMode.startsWith('ai')) {
+                isWaitingForAI = true;
+                setTimeout(function() {
+                    if (isWaitingForAI && currentPlayer === 2 && !isGameOver) {
+                        makeAIMove();
+                    } else {
+                        isWaitingForAI = false;
+                    }
+                }, 800);
+            } else {
+                isWaitingForAI = false;
+            }
+        }
+
+        function undoMove() {
+            if (history.length === 0 || isGameOver) return;
+            let steps = gameMode.startsWith('ai') ? 2 : 1;
+            for(let i=0; i<steps; i++) {
+                if(history.length === 0) break;
+                const last = history.pop();
+                board[last.r][last.c] = 0;
+                const el = document.getElementById(`stone-${last.r}-${last.c}`);
+                if(el) el.remove();
+            }
+            clearHintLayers();
+            if(history.length > 0) {
+                const last = history[history.length-1];
+                const marker = document.getElementById('last-marker');
+                marker.setAttribute('cx', PADDING + last.c * CELL_SIZE);
+                marker.setAttribute('cy', PADDING + last.r * CELL_SIZE);
+                marker.style.display = 'block';
+            } else {
+                document.getElementById('last-marker').style.display = 'none';
+            }
+            if (steps % 2 !== 0) switchPlayer();
+            isGameOver = false;
+            isWaitingForAI = false;
+        }
+
+        function toggleRules() {
+            const arc = document.getElementById('rules-accordion');
+            arc.style.display = arc.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function setMode(mode, btn) {
+            gameMode = mode;
+            const p1Name = document.getElementById('player1-name');
+            const p2Name = document.getElementById('player2-name');
+            if (mode.startsWith('ai')) {
+                p1Name.innerText = "黑棋 (我)";
+                p2Name.innerText = "AI";
+            } else {
+                p1Name.innerText = "黑棋";
+                p2Name.innerText = "白棋";
+            }
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            resetGame();
+        }
+
+        /* ===== 残局破解 + 一子多用提示（移植自《五子棋残局推演 · 人机对战》） ===== */
+        const ENDGAME_DIRS = [[1,0], [0,1], [1,1], [1,-1]];
+        const ENDGAME_PUZZLES = [
+            {
+                name: '残局一 · 交叉进攻',
+                hintText: '重点观察天元附近：黑子可上可下、可左可右，寻找一子多用的进攻点。',
+                hintCells: [[7,7],[5,7]],
+                stones: [[1,6,7],[1,7,6],[1,7,8],[2,8,5],[2,8,7],[2,8,9]]
+            },
+            {
+                name: '残局二 · 双线压迫',
+                hintText: '重点观察中央横线：填入中间空点后，横向线路会被打通。',
+                hintCells: [[7,7],[5,7]],
+                stones: [[1,7,5],[1,7,6],[1,7,8],[1,6,7],[2,6,6],[2,8,6],[2,8,8],[2,5,9]]
+            },
+            {
+                name: '残局三 · 斜线突围',
+                hintText: '重点观察右下斜线：补上斜线缺口，可以形成连续进攻。',
+                hintCells: [[8,8],[8,7]],
+                stones: [[1,5,5],[1,6,6],[1,7,7],[1,9,7],[2,5,7],[2,6,7],[2,8,6],[2,9,5]]
+            },
+            {
+                name: '残局四 · 防守反击',
+                hintText: '先观察左下到右上的斜线，再思考如何把防守转成反击。',
+                hintCells: [[5,7],[8,5]],
+                stones: [[1,7,4],[1,7,5],[1,6,6],[2,7,6],[2,7,7],[2,5,5],[2,9,9]]
+            }
+        ];
+        let puzzleMode = false;
+        let currentPuzzle = -1;
+
+        function cloneEndgameBoard() {
+            return board.map(function(row) { return row.slice(); });
+        }
+
+        function endgameLineAt(r, c, p, dr, dc, testBoard) {
+            var cells = [{r:r, c:c}];
+            var rr = r + dr, cc = c + dc;
+            while (rr>=0 && rr<BOARD_SIZE && cc>=0 && cc<BOARD_SIZE && testBoard[rr][cc]===p) {
+                cells.push({r:rr, c:cc}); rr += dr; cc += dc;
+            }
+            rr = r - dr; cc = c - dc;
+            while (rr>=0 && rr<BOARD_SIZE && cc>=0 && cc<BOARD_SIZE && testBoard[rr][cc]===p) {
+                cells.unshift({r:rr, c:cc}); rr -= dr; cc -= dc;
+            }
+            return cells;
+        }
+
+        function endgameAnalyse(r, c, p, testBoard) {
+            return ENDGAME_DIRS.map(function(d) {
+                return endgameLineAt(r, c, p, d[0], d[1], testBoard);
+            }).filter(function(line) { return line.length >= 3; });
+        }
+
+        function clearHintLayers() {
+            var hl = document.getElementById('hint-layer');
+            var ll = document.getElementById('line-layer');
+            if (hl) hl.innerHTML = '';
+            if (ll) ll.innerHTML = '';
+        }
+
+        function setEndgameStatus(html) {
+            var bar = document.getElementById('endgame-status');
+            if (!bar) return;
+            bar.innerHTML = html;
+            bar.style.display = 'block';
+        }
+
+        function renderPuzzleStone(r, c, p) {
+            var layer = document.getElementById('stones-layer');
+            if (!layer) return;
+            layer.appendChild(createSvgElement('circle', {
+                cx: PADDING + c * CELL_SIZE,
+                cy: PADDING + r * CELL_SIZE,
+                r: CELL_SIZE * 0.4,
+                class: 'stone ' + (p === 1 ? 'stone-black' : 'stone-white'),
+                id: 'stone-' + r + '-' + c
+            }));
+        }
+
+        function loadPuzzle(idx) {
+            resetGame();
+            currentPuzzle = ((idx % ENDGAME_PUZZLES.length) + ENDGAME_PUZZLES.length) % ENDGAME_PUZZLES.length;
+            var pz = ENDGAME_PUZZLES[currentPuzzle];
+            puzzleMode = true;
+            pz.stones.forEach(function(s) {
+                if (s[1]>=0 && s[1]<BOARD_SIZE && s[2]>=0 && s[2]<BOARD_SIZE) board[s[1]][s[2]] = s[0];
+            });
+            pz.stones.forEach(function(s) { renderPuzzleStone(s[1], s[2], s[0]); });
+            setEndgameStatus('<strong>' + pz.name + '</strong>　黑先，试着破解这盘残局：' + pz.hintText + ' 点击“一子多用提示”可查看关键落点。');
+        }
+
+        function nextPuzzle() {
+            loadPuzzle(currentPuzzle < 0 ? 0 : currentPuzzle + 1);
+        }
+
+        function drawLineRings() {
+            var layer = document.getElementById('line-layer');
+            if (!layer) return;
+            var counts = new Map();
+            for (var r = 0; r < BOARD_SIZE; r++) {
+                for (var c = 0; c < BOARD_SIZE; c++) {
+                    var p = board[r][c];
+                    if (!p) continue;
+                    ENDGAME_DIRS.forEach(function(d) {
+                        var cells = endgameLineAt(r, c, p, d[0], d[1], board);
+                        if (cells.length >= 3) {
+                            cells.forEach(function(pt) {
+                                var k = pt.r + ',' + pt.c;
+                                counts.set(k, Math.max(counts.get(k) || 0, cells.length));
+                            });
+                        }
+                    });
+                }
+            }
+            counts.forEach(function(n, k) {
+                if (n < 3) return;
+                var parts = k.split(',');
+                layer.appendChild(createSvgElement('circle', {
+                    cx: PADDING + Number(parts[1]) * CELL_SIZE,
+                    cy: PADDING + Number(parts[0]) * CELL_SIZE,
+                    r: CELL_SIZE * 0.52,
+                    fill: 'none',
+                    class: n >= 4 ? 'line-ring line-ring-4' : 'line-ring line-ring-3'
+                }));
+            });
+        }
+
+        function showMultiUseHint() {
+            if (isGameOver || isWaitingForAI) return;
+            clearHintLayers();
+            var pz = currentPuzzle >= 0 ? ENDGAME_PUZZLES[currentPuzzle] : null;
+            var scored = [];
+            for (var r = 0; r < BOARD_SIZE; r++) {
+                for (var c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] !== 0) continue;
+                    var test = cloneEndgameBoard();
+                    test[r][c] = currentPlayer;
+                    var lines = endgameAnalyse(r, c, currentPlayer, test);
+                    var best = lines.reduce(function(m, line) { return Math.max(m, line.length); }, 0);
+                    scored.push({r:r, c:c, count:lines.length, best:best});
+                }
+            }
+            var strong = scored.filter(function(x){return x.count>=2;}).sort(function(a,b){return b.count-a.count || b.best-a.best;});
+            var normal = scored.filter(function(x){return x.count>=1;}).sort(function(a,b){return b.best-a.best || b.count-a.count;});
+            var linked = pz ? pz.hintCells.filter(function(cell){return board[cell[0]][cell[1]]===0;}).map(function(cell){
+                var t = cloneEndgameBoard();
+                t[cell[0]][cell[1]] = currentPlayer;
+                return {r:cell[0], c:cell[1], count:endgameAnalyse(cell[0], cell[1], currentPlayer, t).length};
+            }) : [];
+            var picked = (strong.length ? strong : normal.length ? normal : linked.length ? linked : scored.slice(0,2)).slice(0,3);
+            drawLineRings();
+            var hl = document.getElementById('hint-layer');
+            if (hl) {
+                picked.forEach(function(p) {
+                    hl.appendChild(createSvgElement('circle', {
+                        cx: PADDING + p.c * CELL_SIZE,
+                        cy: PADDING + p.r * CELL_SIZE,
+                        r: CELL_SIZE * 0.42,
+                        fill: 'none',
+                        class: 'hint-dot'
+                    }));
+                });
+            }
+            var bestHint = strong[0] || normal[0] || linked[0];
+            var lineCount = bestHint ? bestHint.count : 0;
+            var lead = pz ? pz.hintText : '寻找能同时打开两条及以上线路的落点。';
+            setEndgameStatus('<strong>一子多用提示</strong>　' + lead + ' 已高亮 ' + picked.length + ' 个落点' + (lineCount ? '，其中一处可形成 ' + lineCount + ' 条线路。' : '。'));
+        }
+
+        window.onload = initBoard;
+    </script>
+</body>
+</html>
