@@ -1,0 +1,617 @@
+<!DOCTYPE html>    
+<html lang="zh-CN">    
+<head>    
+    <meta charset="UTF-8">    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">    
+    <title>立体图形投影观察 - 互动课件</title>    
+    <link rel="stylesheet" href="https://data.zcat.cn/cdn/font-awesome/6.4.0/css/all.min.css">    
+    <style>    
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; margin: 0; padding: 0; }    
+        body { font-family: 'Microsoft YaHei', 'PingFang SC', '微软雅黑', sans-serif; background: #E8EDF3; overflow: hidden; height: 100vh; width: 100vw; user-select: none; -webkit-user-select: none; touch-action: manipulation; }    
+        #app-container { display: flex; flex-direction: column; height: 100vh; width: 100vw; max-width: 1280px; margin: 0 auto; position: relative; }    
+        #title-bar { background: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 10px; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-radius: 0 0 16px 16px; flex-shrink: 0; flex-wrap: wrap; justify-content: space-between; }    
+        #title-bar .title-text { font-size: clamp(1rem, 2.2vw, 1.3rem); font-weight: 700; color: #2D3748; display: flex; align-items: center; gap: 8px; }    
+        #title-bar .title-icon { background: #4285F4; color: #fff; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }    
+        #info-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }    
+        .info-badge { padding: 6px 14px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }    
+        .badge-shape { background: #EBF3FF; color: #3B6FCE; }    
+        .badge-direction { background: #FFF8E6; color: #B87A14; }    
+        #distance-group { display: flex; align-items: center; gap: 6px; background: #F1F5F9; padding: 4px 10px; border-radius: 20px; flex-shrink: 0; }    
+        #distance-group label { font-size: 0.78rem; font-weight: 600; color: #64748B; white-space: nowrap; display: flex; align-items: center; gap: 3px; }    
+        #distance-slider { -webkit-appearance: none; width: 80px; height: 6px; border-radius: 3px; background: #D1D9E6; outline: none; cursor: pointer; }    
+        #distance-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #4285F4; cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }    
+        #distance-value { font-size: 0.78rem; font-weight: 700; color: #4285F4; min-width: 28px; text-align: center; }    
+        #canvas-container { flex: 1; position: relative; min-height: 0; background: #BBC7D6; overflow: hidden; cursor: grab; }    
+        #canvas-container:active { cursor: grabbing; }    
+        #canvas-container canvas { display: block; }    
+        #direction-panel { position: absolute; right: clamp(8px, 2vw, 16px); top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: 54px 54px 54px; grid-template-rows: 54px 54px; gap: 8px; z-index: 15; pointer-events: auto; }    
+        .dir-btn { width: 54px; height: 54px; border-radius: 50%; border: none; cursor: pointer; font-size: 1.1rem; font-weight: 700; color: #fff; transition: all 0.18s ease; box-shadow: 0 3px 10px rgba(0,0,0,0.15); display: flex; align-items: center; justify-content: center; outline: none; }    
+        .dir-btn:active { transform: scale(0.88); }    
+        .dir-btn.active-dir { box-shadow: 0 0 0 4px rgba(255,255,255,0.8), 0 4px 18px rgba(0,0,0,0.25); transform: scale(1.1); }    
+        .dir-btn[data-dir="left"]   { background: #FBBC05; color: #5D3A00; grid-column: 1; grid-row: 1; }    
+        .dir-btn[data-dir="top"]    { background: #5B8DEF; grid-column: 2; grid-row: 1; }    
+        .dir-btn[data-dir="front"]  { background: #34A853; grid-column: 3; grid-row: 1; }    
+        .dir-btn[data-dir="right"]  { background: #F9A825; color: #5D3A00; grid-column: 1; grid-row: 2; }    
+        .dir-btn[data-dir="bottom"] { background: #7B68EE; grid-column: 2; grid-row: 2; }    
+        .dir-btn[data-dir="back"]   { background: #2D8F47; grid-column: 3; grid-row: 2; }    
+        #shape-bar { background: #fff; padding: 10px 12px; display: flex; gap: 8px; overflow-x: auto; flex-shrink: 0; z-index: 20; box-shadow: 0 -2px 8px rgba(0,0,0,0.05); border-radius: 16px 16px 0 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; align-items: center; flex-wrap: nowrap; }    
+        #shape-bar::-webkit-scrollbar { display: none; }    
+        .shape-btn { flex-shrink: 0; padding: 10px 16px; border-radius: 24px; border: 2px solid #E2E8F0; background: #F8FAFC; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: #4A5568; transition: all 0.2s ease; white-space: nowrap; min-height: 44px; display: flex; align-items: center; gap: 6px; outline: none; }    
+        .shape-btn:active { transform: scale(0.94); }    
+        .shape-btn.active-shape { background: #EBF3FF; border-color: #4285F4; color: #2B5FCE; }    
+        .shape-btn .shape-icon { font-size: 1rem; opacity: 0.8; }    
+        @media (max-width: 768px) {    
+            #direction-panel { right: 4px; grid-template-columns: 44px 44px 44px; grid-template-rows: 44px 44px; gap: 6px; }    
+            .dir-btn { width: 44px; height: 44px; font-size: 0.95rem; }    
+            #shape-bar { padding: 8px 8px; gap: 6px; }    
+            .shape-btn { padding: 8px 12px; font-size: 0.75rem; border-radius: 20px; min-height: 38px; }    
+            #title-bar { padding: 8px 10px; border-radius: 0 0 12px 12px; }    
+            .info-badge { font-size: 0.7rem; padding: 4px 10px; }    
+            #distance-slider { width: 56px; }    
+            #distance-group { padding: 3px 8px; gap: 4px; }    
+            #distance-group label { font-size: 0.7rem; }    
+            #distance-value { font-size: 0.7rem; min-width: 22px; }    
+        }    
+        @media (max-width: 480px) {    
+            #direction-panel { right: 2px; grid-template-columns: 36px 36px 36px; grid-template-rows: 36px 36px; gap: 4px; }    
+            .dir-btn { width: 36px; height: 36px; font-size: 0.8rem; }    
+            .shape-btn { padding: 6px 10px; font-size: 0.7rem; min-height: 34px; border-radius: 16px; }    
+            #distance-slider { width: 44px; }    
+        }    
+    </style>    
+</head>    
+<body>    
+    <div id="app-container">    
+        <div id="title-bar">    
+            <div class="title-text"><span class="title-icon"><i class="fa-solid fa-lightbulb"></i></span><span>立体图形投影观察</span></div>    
+            <div id="info-badges">    
+                <span class="info-badge badge-shape" id="badge-shape"><i class="fa-solid fa-cube"></i> 正方体</span>    
+                <span class="info-badge badge-direction" id="badge-direction">上方照射</span>    
+                <div id="distance-group">    
+                    <label for="distance-slider"><i class="fa-solid fa-ruler"></i> 距离</label>    
+                    <input type="range" id="distance-slider" min="1.5" max="6.0" step="0.1" value="3.0">    
+                    <span id="distance-value">3.0</span>    
+                </div>    
+            </div>    
+        </div>    
+        <div id="canvas-container">    
+            <div id="direction-panel">    
+                <button class="dir-btn" data-dir="left">左</button>    
+                <button class="dir-btn active-dir" data-dir="top">上</button>    
+                <button class="dir-btn" data-dir="front">前</button>    
+                <button class="dir-btn" data-dir="right">右</button>    
+                <button class="dir-btn" data-dir="bottom">下</button>    
+                <button class="dir-btn" data-dir="back">后</button>    
+            </div>    
+        </div>    
+        <div id="shape-bar">    
+            <button class="shape-btn active-shape" data-shape="cube"><i class="fa-solid fa-cube shape-icon"></i>正方体</button>    
+            <button class="shape-btn" data-shape="cuboid"><i class="fa-solid fa-box shape-icon"></i>长方体</button>    
+            <button class="shape-btn" data-shape="cylinder"><i class="fa-solid fa-circle shape-icon"></i>圆柱</button>    
+            <button class="shape-btn" data-shape="cone"><i class="fa-solid fa-play shape-icon"></i>圆锥</button>    
+            <button class="shape-btn" data-shape="sphere"><i class="fa-solid fa-circle shape-icon"></i>球体</button>    
+            <button class="shape-btn" data-shape="frustum"><i class="fa-solid fa-tape shape-icon"></i>圆台</button>    
+            <button class="shape-btn" data-shape="triangularPrism"><i class="fa-solid fa-draw-polygon shape-icon"></i>三棱柱</button>    
+        </div>    
+    </div>
+
+    <script type="importmap">    
+        { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }    
+    </script>
+
+    <script type="module">    
+        import * as THREE from 'three';    
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const container = document.getElementById('canvas-container');
+        const badgeShape = document.getElementById('badge-shape');
+        const badgeDirection = document.getElementById('badge-direction');
+        const shapeBtns = document.querySelectorAll('.shape-btn');
+        const dirBtns = document.querySelectorAll('.dir-btn');
+        const distanceSlider = document.getElementById('distance-slider');
+        const distanceValue = document.getElementById('distance-value');
+
+        // ==================== 场景 ====================    
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#BBC7D6');
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = false;
+        container.appendChild(renderer.domElement);
+
+        const camera = new THREE.PerspectiveCamera(48, 2, 0.3, 40);
+        camera.position.set(6, 5, 8);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 0.6, 0);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.12;
+        controls.minDistance = 4;
+        controls.maxDistance = 20;
+        controls.maxPolarAngle = Math.PI * 0.78;
+        controls.minPolarAngle = 0.15;
+        controls.update();
+
+        // ==================== 常量 ====================    
+        const CENTER = new THREE.Vector3(0, 0.6, 0);
+        const BOARD_DIST = 3.0;
+        const SQ3 = Math.sqrt(3);
+
+        // ==================== 光照 ====================    
+        const ambient = new THREE.AmbientLight('#C8D4E4', 0.35);
+        scene.add(ambient);
+        const spotLight = new THREE.SpotLight('#FFFEF8', 0, 20, Math.PI / 6, 0.3, 0.5);
+        spotLight.castShadow = false;
+        scene.add(spotLight);
+        scene.add(spotLight.target);
+
+        // ==================== 几何体容器 ====================    
+        const shapeGroup = new THREE.Group();
+        shapeGroup.position.copy(CENTER);
+        scene.add(shapeGroup);
+
+        // ==================== 白板 ====================    
+        const BOARD_SIZE = 12;
+        const boardGeom = new THREE.PlaneGeometry(BOARD_SIZE, BOARD_SIZE);
+        const boardMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 1.0, metalness: 0, side: THREE.DoubleSide });
+        const whiteBoard = new THREE.Mesh(boardGeom, boardMat);
+        whiteBoard.position.set(0, CENTER.y - BOARD_DIST, 0);
+        whiteBoard.rotation.set(-Math.PI / 2, 0, 0);
+        scene.add(whiteBoard);
+
+        // 白板边框
+        const edgeGeomBF = new THREE.EdgesGeometry(boardGeom);
+        whiteBoard.add(new THREE.LineSegments(edgeGeomBF, new THREE.LineBasicMaterial({ color: '#CCCCCC', transparent: true, opacity: 0.4 })));
+
+        // ==================== 投影容器 ====================    
+        const shadowGroup = new THREE.Group();
+        shadowGroup.position.set(0, 0, 0.006);
+        whiteBoard.add(shadowGroup);
+
+        // 填充材质
+        function makeFillMat() {
+            return new THREE.MeshBasicMaterial({
+                color: '#000000',
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide,
+                depthTest: true,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -1,
+                polygonOffsetUnits: -1
+            });
+        }
+
+        // 描边材质
+        function makeOutlineMat() {
+            return new THREE.LineBasicMaterial({
+                color: '#111111',
+                transparent: true,
+                opacity: 0.85,
+                depthTest: true,
+                depthWrite: false
+            });
+        }
+
+        // ==================== 几何体工厂 ====================    
+        function makeGeometry(type) {
+            switch (type) {
+                case 'cube': return new THREE.BoxGeometry(1.2, 1.2, 1.2, 1, 1, 1);
+                case 'cuboid': return new THREE.BoxGeometry(1.5, 0.9, 2.0, 1, 1, 1);
+                case 'cylinder': return new THREE.CylinderGeometry(0.65, 0.65, 1.7, 64);
+                case 'cone': return new THREE.ConeGeometry(0.72, 1.7, 64, 1);
+                case 'sphere': return new THREE.SphereGeometry(0.78, 64, 48);
+                case 'frustum': return new THREE.CylinderGeometry(0.32, 0.72, 1.6, 64, 1);
+                case 'triangularPrism': {
+                    const L = 1.3, H = L * SQ3 / 2;
+                    const s = new THREE.Shape();
+                    s.moveTo(0, H * 2 / 3);
+                    s.lineTo(-L / 2, -H / 3);
+                    s.lineTo(L / 2, -H / 3);
+                    s.closePath();
+                    const g = new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false, steps: 1 });
+                    g.translate(0, 0, -0.75);
+                    g.rotateX(-Math.PI / 2);
+                    g.computeBoundingBox();
+                    const bc = new THREE.Vector3();
+                    g.boundingBox.getCenter(bc);
+                    g.translate(-bc.x, -bc.y, -bc.z);
+                    return g;
+                }
+                default: return new THREE.BoxGeometry(1.2, 1.2, 1.2);
+            }
+        }
+
+        // ==================== 投影形状数据 ====================    
+        const PROJ_DATA = {
+            cube: {
+                top: { type: 'rect', w: 1.2, h: 1.2 },
+                bottom: { type: 'rect', w: 1.2, h: 1.2 },
+                front: { type: 'rect', w: 1.2, h: 1.2 },
+                back: { type: 'rect', w: 1.2, h: 1.2 },
+                left: { type: 'rect', w: 1.2, h: 1.2 },
+                right: { type: 'rect', w: 1.2, h: 1.2 }
+            },
+            cuboid: {
+                top: { type: 'rect', w: 1.5, h: 2.0 },
+                bottom: { type: 'rect', w: 1.5, h: 2.0 },
+                front: { type: 'rect', w: 1.5, h: 0.9 },
+                back: { type: 'rect', w: 1.5, h: 0.9 },
+                left: { type: 'rect', w: 2.0, h: 0.9 },
+                right: { type: 'rect', w: 2.0, h: 0.9 }
+            },
+            cylinder: {
+                top: { type: 'circle', r: 0.65 },
+                bottom: { type: 'circle', r: 0.65 },
+                front: { type: 'rect', w: 1.3, h: 1.7 },
+                back: { type: 'rect', w: 1.3, h: 1.7 },
+                left: { type: 'rect', w: 1.3, h: 1.7 },
+                right: { type: 'rect', w: 1.3, h: 1.7 }
+            },
+            cone: {
+                top: { type: 'circle', r: 0.72 },
+                bottom: { type: 'circle', r: 0.72 },
+                front: { type: 'triangle', baseW: 1.44, apexH: 1.7 },
+                back: { type: 'triangle', baseW: 1.44, apexH: 1.7 },
+                left: { type: 'triangle', baseW: 1.44, apexH: 1.7 },
+                right: { type: 'triangle', baseW: 1.44, apexH: 1.7 }
+            },
+            sphere: {
+                top: { type: 'circle', r: 0.78 },
+                bottom: { type: 'circle', r: 0.78 },
+                front: { type: 'circle', r: 0.78 },
+                back: { type: 'circle', r: 0.78 },
+                left: { type: 'circle', r: 0.78 },
+                right: { type: 'circle', r: 0.78 }
+            },
+            frustum: {
+                top: { type: 'circle', r: 0.32 },
+                bottom: { type: 'circle', r: 0.72 },
+                front: { type: 'trapezoid', topW: 0.64, bottomW: 1.44, height: 1.6 },
+                back: { type: 'trapezoid', topW: 0.64, bottomW: 1.44, height: 1.6 },
+                left: { type: 'trapezoid', topW: 0.64, bottomW: 1.44, height: 1.6 },
+                right: { type: 'trapezoid', topW: 0.64, bottomW: 1.44, height: 1.6 }
+            },
+            triangularPrism: {
+                top: { type: 'triangleEq', baseW: 1.3, apexH: 1.3 * SQ3 / 2 },
+                bottom: { type: 'triangleEq', baseW: 1.3, apexH: 1.3 * SQ3 / 2 },
+                front: { type: 'rect', w: 1.3, h: 1.5 },
+                back: { type: 'rect', w: 1.3, h: 1.5 },
+                left: { type: 'rect', w: 1.3 * SQ3 / 2, h: 1.5 },
+                right: { type: 'rect', w: 1.3 * SQ3 / 2, h: 1.5 }
+            }
+        };
+
+        // ==================== 投影几何体 + 描边 ====================    
+        function createProjectionFillGeom(projData) {
+            switch (projData.type) {
+                case 'rect':
+                    return new THREE.PlaneGeometry(projData.w, projData.h);
+                case 'circle':
+                    return new THREE.CircleGeometry(projData.r, 96);
+                case 'triangle': {
+                    const bw = projData.baseW, ah = projData.apexH;
+                    const s = new THREE.Shape();
+                    s.moveTo(0, ah / 2);
+                    s.lineTo(-bw / 2, -ah / 2);
+                    s.lineTo(bw / 2, -ah / 2);
+                    s.closePath();
+                    return new THREE.ShapeGeometry(s);
+                }
+                case 'triangleEq': {
+                    const bw = projData.baseW, ah = projData.apexH;
+                    const s = new THREE.Shape();
+                    s.moveTo(0, ah * 2 / 3);
+                    s.lineTo(-bw / 2, -ah / 3);
+                    s.lineTo(bw / 2, -ah / 3);
+                    s.closePath();
+                    return new THREE.ShapeGeometry(s);
+                }
+                case 'trapezoid': {
+                    const tw = projData.topW, bw = projData.bottomW, hh = projData.height / 2;
+                    const s = new THREE.Shape();
+                    s.moveTo(-tw / 2, hh);
+                    s.lineTo(tw / 2, hh);
+                    s.lineTo(bw / 2, -hh);
+                    s.lineTo(-bw / 2, -hh);
+                    s.closePath();
+                    return new THREE.ShapeGeometry(s);
+                }
+                default: return new THREE.PlaneGeometry(1, 1);
+            }
+        }
+
+        function buildProjectionGroup(projData) {
+            const group = new THREE.Group();
+            const fillGeom = createProjectionFillGeom(projData);
+            
+            // 填充
+            const fillMesh = new THREE.Mesh(fillGeom, makeFillMat());
+            fillMesh.renderOrder = 0;
+            group.add(fillMesh);
+
+            // 描边 — 对二维形状直接取轮廓顶点做 LineLoop
+            let outlineGeom = null;
+            const pts = getOutlinePoints(projData);
+            if (pts && pts.length >= 2) {
+                outlineGeom = new THREE.BufferGeometry().setFromPoints(pts);
+                const loop = new THREE.LineLoop(outlineGeom, makeOutlineMat());
+                loop.position.z = 0.001;
+                loop.renderOrder = 1;
+                group.add(loop);
+            }
+            return group;
+        }
+
+        function getOutlinePoints(projData) {
+            const arr = [];
+            switch (projData.type) {
+                case 'rect': {
+                    const hw = projData.w / 2, hh = projData.h / 2;
+                    arr.push(new THREE.Vector3(-hw, -hh, 0));
+                    arr.push(new THREE.Vector3( hw, -hh, 0));
+                    arr.push(new THREE.Vector3( hw,  hh, 0));
+                    arr.push(new THREE.Vector3(-hw,  hh, 0));
+                    break;
+                }
+                case 'triangle': {
+                    const bw = projData.baseW, ah = projData.apexH;
+                    arr.push(new THREE.Vector3(0, ah / 2, 0));
+                    arr.push(new THREE.Vector3(-bw / 2, -ah / 2, 0));
+                    arr.push(new THREE.Vector3(bw / 2, -ah / 2, 0));
+                    break;
+                }
+                case 'triangleEq': {
+                    const bw = projData.baseW, ah = projData.apexH;
+                    arr.push(new THREE.Vector3(0, ah * 2 / 3, 0));
+                    arr.push(new THREE.Vector3(-bw / 2, -ah / 3, 0));
+                    arr.push(new THREE.Vector3(bw / 2, -ah / 3, 0));
+                    break;
+                }
+                case 'trapezoid': {
+                    const tw = projData.topW, bw = projData.bottomW, hh = projData.height / 2;
+                    arr.push(new THREE.Vector3(-tw / 2, hh, 0));
+                    arr.push(new THREE.Vector3( tw / 2, hh, 0));
+                    arr.push(new THREE.Vector3( bw / 2, -hh, 0));
+                    arr.push(new THREE.Vector3(-bw / 2, -hh, 0));
+                    break;
+                }
+                case 'circle': {
+                    const r = projData.r, seg = 96;
+                    for (let i = 0; i < seg; i++) {
+                        const angle = (i / seg) * Math.PI * 2;
+                        arr.push(new THREE.Vector3(Math.cos(angle) * r, Math.sin(angle) * r, 0));
+                    }
+                    break;
+                }
+                default: break;
+            }
+            return arr;
+        }
+
+        // ==================== 投影更新 ====================    
+        function clearShadowGroup() {
+            while (shadowGroup.children.length) {
+                const child = shadowGroup.children[0];
+                if (child instanceof THREE.Group) {
+                    child.traverse(c => {
+                        if (c.geometry && c.geometry !== child.geometry) c.geometry.dispose();
+                        if (c.material) {
+                            if (Array.isArray(c.material)) c.material.forEach(m => m.dispose());
+                            else c.material.dispose();
+                        }
+                    });
+                }
+                if (child.geometry && child !== shadowGroup) child.geometry.dispose();
+                shadowGroup.remove(child);
+            }
+        }
+
+        function updateShadowMesh() {
+            clearShadowGroup();
+            const projData = PROJ_DATA[currentShape][currentDirection];
+            const projGroup = buildProjectionGroup(projData);
+            shadowGroup.add(projGroup);
+            refreshShadowScale();
+            refreshShadowVisibility();
+        }
+
+        function refreshShadowScale() {
+            const scale = (lightDistance + BOARD_DIST) / lightDistance;
+            shadowGroup.scale.setScalar(scale);
+        }
+
+        function refreshShadowVisibility() {
+            shadowGroup.visible = lightOn;
+        }
+
+        // ==================== 几何体更新 ====================    
+        const META = {
+            cube: { icon: 'fa-cube', name: '正方体' },
+            cuboid: { icon: 'fa-box', name: '长方体' },
+            cylinder: { icon: 'fa-circle', name: '圆柱' },
+            cone: { icon: 'fa-play', name: '圆锥' },
+            sphere: { icon: 'fa-circle', name: '球体' },
+            frustum: { icon: 'fa-tape', name: '圆台' },
+            triangularPrism: { icon: 'fa-draw-polygon', name: '三棱柱' }
+        };
+
+        let currentShape = 'cube';
+        let currentDirection = 'top';
+        let lightOn = false;
+        let lightDistance = 3.0;
+
+        function updateShape(type) {
+            while (shapeGroup.children.length) {
+                const c = shapeGroup.children[0];
+                if (c.geometry) c.geometry.dispose();
+                if (c.material) c.material.dispose();
+                shapeGroup.remove(c);
+            }
+            const geom = makeGeometry(type);
+            geom.computeBoundingBox();
+            const gc = new THREE.Vector3();
+            geom.boundingBox.getCenter(gc);
+            geom.translate(-gc.x, -gc.y, -gc.z);
+            const mesh = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({ color: '#F0A880', roughness: 0.35, metalness: 0.05 }));
+            mesh.castShadow = false;
+            mesh.receiveShadow = false;
+            mesh.position.set(0, 0, 0);
+            shapeGroup.add(mesh);
+            currentShape = type;
+            badgeShape.innerHTML = `<i class="fa-solid ${META[type].icon}"></i> ${META[type].name}`;
+            shapeBtns.forEach(b => b.classList.toggle('active-shape', b.dataset.shape === type));
+            updateShadowMesh();
+        }
+
+        // ==================== 方向系统 ====================    
+        const DIRS = {
+            top:    { axis: [0, 1, 0],  bp: [0, -1, 0],  br: [-Math.PI/2, 0, 0],       label: '上方照射' },
+            bottom: { axis: [0, -1, 0], bp: [0, 1, 0],   br: [Math.PI/2, 0, 0],        label: '下方照射' },
+            front:  { axis: [0, 0, 1],  bp: [0, 0, -1],  br: [0, 0, 0],                label: '前方照射' },
+            back:   { axis: [0, 0, -1], bp: [0, 0, 1],   br: [0, Math.PI, 0],           label: '后方照射' },
+            left:   { axis: [-1, 0, 0], bp: [1, 0, 0],   br: [0, Math.PI/2, 0],         label: '左方照射' },
+            right:  { axis: [1, 0, 0],  bp: [-1, 0, 0],  br: [0, -Math.PI/2, 0],        label: '右方照射' }
+        };
+
+        function refreshLightAndBoard() {
+            const d = DIRS[currentDirection];
+            const ld = new THREE.Vector3(...d.axis).normalize();
+            const lp = CENTER.clone().add(ld.clone().multiplyScalar(lightDistance));
+
+            spotLight.position.copy(lp);
+            spotLight.target.position.copy(CENTER);
+            spotLight.target.updateMatrixWorld(true);
+            spotLight.updateMatrixWorld(true);
+
+            // 手电筒
+            const tc = new THREE.Vector3().subVectors(CENTER, lp).normalize();
+            flashlight.position.copy(lp);
+            flashlight.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tc);
+            flashlight.updateMatrixWorld(true);
+
+            // 白板
+            const bo = new THREE.Vector3(...d.bp).normalize().multiplyScalar(BOARD_DIST);
+            whiteBoard.position.copy(CENTER.clone().add(bo));
+            whiteBoard.rotation.set(...d.br);
+            whiteBoard.updateMatrixWorld(true);
+
+            refreshShadowScale();
+        }
+
+        function updateDirection(dir) {
+            if (!DIRS[dir]) return;
+            currentDirection = dir;
+            refreshLightAndBoard();
+            badgeDirection.textContent = DIRS[dir].label;
+            dirBtns.forEach(b => b.classList.toggle('active-dir', b.dataset.dir === dir));
+            updateShadowMesh();
+        }
+
+        function updateDistance(val) {
+            lightDistance = parseFloat(val);
+            distanceValue.textContent = val;
+            distanceSlider.value = val;
+            refreshLightAndBoard();
+        }
+        distanceSlider.addEventListener('input', () => updateDistance(distanceSlider.value));
+
+        // ==================== 手电筒模型 ====================    
+        const bulbMat = new THREE.MeshBasicMaterial({ color: '#777777' });
+        const bodyMat2 = new THREE.MeshStandardMaterial({ color: '#3A3A3E', roughness: 0.4, metalness: 0.7 });
+        const headMat2 = new THREE.MeshStandardMaterial({ color: '#2C2C30', roughness: 0.35, metalness: 0.75 });
+        const ringMat = new THREE.MeshStandardMaterial({ color: '#FFD580', roughness: 0.2, metalness: 0.1, emissive: '#FFA500', emissiveIntensity: 0 });
+        const capMat2 = new THREE.MeshStandardMaterial({ color: '#444448', roughness: 0.3, metalness: 0.8 });
+
+        const flashlight = new THREE.Group();
+        const fpBody = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.85, 16), bodyMat2);
+        fpBody.position.y = -0.42; fpBody.name = 'fp'; flashlight.add(fpBody);
+        const fpHead = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.32, 16), headMat2);
+        fpHead.position.y = 0.16; fpHead.name = 'fp'; flashlight.add(fpHead);
+        const fpRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.03, 10, 24), ringMat);
+        fpRing.rotation.x = Math.PI / 2; fpRing.position.y = 0.32; fpRing.name = 'fp'; flashlight.add(fpRing);
+        const fpBulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), bulbMat);
+        fpBulb.position.y = 0.33; fpBulb.name = 'fp'; flashlight.add(fpBulb);
+        const fpCap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.20, 16), capMat2);
+        fpCap.position.y = -0.88; fpCap.name = 'fp'; flashlight.add(fpCap);
+        scene.add(flashlight);
+        const fpList = [fpBody, fpHead, fpRing, fpBulb, fpCap];
+
+        // ==================== 开关灯 ====================    
+        function setLightState(on) {
+            lightOn = on;
+            if (on) {
+                spotLight.intensity = 18;
+                bulbMat.color.set('#FFFDE0');
+                ringMat.emissiveIntensity = 2.5;
+            } else {
+                spotLight.intensity = 0;
+                bulbMat.color.set('#777777');
+                ringMat.emissiveIntensity = 0;
+            }
+            refreshShadowVisibility();
+        }
+
+        // ==================== 射线检测 ====================    
+        const raycaster = new THREE.Raycaster(); raycaster.far = 15;
+        const mouse = new THREE.Vector2();
+        function hitFlashlight(e) {
+            const r = renderer.domElement.getBoundingClientRect();
+            mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+            raycaster.setFromCamera(mouse, camera);
+            return raycaster.intersectObjects(fpList, false).length > 0;
+        }
+        renderer.domElement.addEventListener('click', e => { if (hitFlashlight(e)) { e.stopPropagation(); e.preventDefault(); setLightState(!lightOn); } });
+        renderer.domElement.addEventListener('touchend', e => { if (e.changedTouches.length === 1 && hitFlashlight(e.changedTouches[0])) { e.stopPropagation(); setLightState(!lightOn); } });
+        renderer.domElement.addEventListener('pointermove', e => { container.style.cursor = hitFlashlight(e) ? 'pointer' : ''; });
+
+        // ==================== 按钮 ====================    
+        shapeBtns.forEach(b => { const h = e => { e.preventDefault(); const s = b.dataset.shape; if (s && s !== currentShape) updateShape(s); }; b.addEventListener('click', h); b.addEventListener('touchend', h); });
+        dirBtns.forEach(b => { const h = e => { e.preventDefault(); const d = b.dataset.dir; if (d && d !== currentDirection) updateDirection(d); }; b.addEventListener('click', h); b.addEventListener('touchend', h); });
+        document.getElementById('direction-panel').addEventListener('pointerdown', e => e.stopPropagation());
+
+        // ==================== 键盘 ====================    
+        window.addEventListener('keydown', e => {
+            const k = e.key.toLowerCase();
+            const sk = { '1':'cube','2':'cuboid','3':'cylinder','4':'cone','5':'sphere','6':'frustum','7':'triangularPrism' };
+            const dk = { 'arrowup':'top','arrowdown':'bottom','w':'front','s':'back','a':'left','d':'right' };
+            if (sk[k] && sk[k] !== currentShape) updateShape(sk[k]);
+            if (dk[k] && dk[k] !== currentDirection) updateDirection(dk[k]);
+            if (k === ' ') { e.preventDefault(); setLightState(!lightOn); }
+            if (k === 'r') { camera.position.set(6,5,8); controls.target.copy(CENTER); controls.update(); }
+            if (k === '=' || k === '+') { updateDistance(Math.min(6.0, lightDistance + 0.3).toFixed(1)); }
+            if (k === '-') { updateDistance(Math.max(1.5, lightDistance - 0.3).toFixed(1)); }
+        });
+
+        // ==================== 响应式 ====================    
+        function onResize() {
+            const w = container.clientWidth, h = container.clientHeight;
+            renderer.setSize(w, h); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
+        }
+        window.addEventListener('resize', onResize);
+        window.addEventListener('orientationchange', () => setTimeout(onResize, 150));
+        onResize();
+
+        // ==================== 初始化 ====================    
+        updateShape('cube');
+        updateDirection('top');
+        setLightState(false);
+        refreshLightAndBoard();
+
+        // ==================== 动画循环 ====================    
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            if (lightOn) {
+                const t = Date.now() * 0.005;
+                fpRing.scale.setScalar(1 + Math.sin(t) * 0.08);
+                ringMat.emissiveIntensity = 2.5 + Math.sin(t * 1.2) * 0.5;
+            }
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>    
+</body>    
+</html>
